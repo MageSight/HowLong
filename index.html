@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14171b">
+<meta name="description" content="Swiss rounds calculator for Warmachine events: min/max rounds to a single undefeated player.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="How Long?">
+<title>How Long? — Warmachine Swiss Rounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --iron: #14171b;
+    --plate: #1e2329;
+    --plate-edge: #2c333c;
+    --steam: #e8e4da;
+    --steam-dim: #9aa0a8;
+    --brass: #d9a441;
+    --brass-hot: #f0c168;
+    --coal: #c4553a;
+    --valid: #7fb069;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--iron);
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, #232a33 0%, var(--iron) 70%);
+    color: var(--steam);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .shell { width: 100%; max-width: 560px; }
+
+  header { text-align: center; margin-bottom: 28px; }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 700;
+    font-size: clamp(24px, 6vw, 32px);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .subtitle { color: var(--steam-dim); font-size: 14px; margin-top: 6px; }
+
+  .input-panel {
+    background: var(--plate);
+    border: 1px solid var(--plate-edge);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--steam-dim);
+    margin-bottom: 10px;
+  }
+  .input-row { display: flex; gap: 10px; align-items: stretch; }
+  input[type="number"] {
+    flex: 1;
+    background: var(--iron);
+    border: 1px solid var(--plate-edge);
+    border-radius: 8px;
+    color: var(--steam);
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+    padding: 10px 16px;
+    width: 100%;
+    min-width: 0;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+    border-color: var(--brass);
+  }
+  .stepper { display: flex; flex-direction: column; gap: 6px; }
+  .stepper button {
+    flex: 1;
+    width: 48px;
+    background: var(--plate-edge);
+    border: 1px solid #3a424d;
+    border-radius: 8px;
+    color: var(--steam);
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .stepper button:hover { background: #384049; }
+  .stepper button:focus-visible { outline: 2px solid var(--brass); }
+  .hint { font-size: 12px; color: var(--steam-dim); margin-top: 10px; }
+  .error { font-size: 13px; color: var(--coal); margin-top: 10px; display: none; }
+
+  .dials {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .dial {
+    background: var(--plate);
+    border: 1px solid var(--plate-edge);
+    border-radius: 10px;
+    padding: 18px 16px 14px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .dial::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .dial.min::before { background: var(--valid); }
+  .dial.max::before { background: var(--coal); }
+  .dial-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--steam-dim);
+    margin-bottom: 4px;
+  }
+  .dial-value {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--brass-hot);
+  }
+  .dial-unit { font-size: 12px; color: var(--steam-dim); margin-top: 4px; }
+
+  .card {
+    background: var(--plate);
+    border: 1px solid var(--plate-edge);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    color: var(--brass);
+  }
+  .card p { font-size: 14px; line-height: 1.55; color: var(--steam); }
+  .card p + p { margin-top: 8px; }
+  .muted { color: var(--steam-dim); }
+  .em { color: var(--brass-hot); font-weight: 600; }
+
+  .trace-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--steam-dim);
+    margin: 14px 0 8px;
+  }
+  .trace { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .node {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--iron);
+    border: 1px solid var(--plate-edge);
+    border-radius: 6px;
+    padding: 5px 9px;
+    position: relative;
+  }
+  .node.pd { border-color: var(--coal); }
+  .node.pd::after {
+    content: 'PD';
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    background: var(--coal);
+    color: var(--iron);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .node.done { border-color: var(--valid); color: var(--valid); }
+  .arrow { color: var(--steam-dim); font-size: 12px; }
+  .legend { font-size: 11px; color: var(--steam-dim); margin-top: 10px; }
+  .legend .tag {
+    display: inline-block;
+    background: var(--coal);
+    color: var(--iron);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8px;
+    font-weight: 600;
+    padding: 1px 4px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+
+  #results { display: none; }
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--steam-dim);
+    margin-top: 24px;
+    line-height: 1.6;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #results.show { animation: rise 0.25s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="eyebrow">Warmachine · Swiss Pairings</div>
+    <h1>How Long?</h1>
+    <div class="subtitle">Rounds until exactly one undefeated player remains</div>
+  </header>
+
+  <div class="input-panel">
+    <label for="players">Registered players</label>
+    <div class="input-row">
+      <input type="number" id="players" min="2" max="9999" value="20" inputmode="numeric" aria-describedby="hint">
+      <div class="stepper">
+        <button type="button" aria-label="Increase players" onclick="bump(1)">+</button>
+        <button type="button" aria-label="Decrease players" onclick="bump(-1)">−</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">Byes count as wins and go to the bottom of standings. No rematches among undefeateds are ever needed.</div>
+    <div class="error" id="error">Enter a whole number of at least 2 players.</div>
+  </div>
+
+  <div id="results">
+    <div class="dials">
+      <div class="dial min">
+        <div class="dial-label">Minimum</div>
+        <div class="dial-value" id="minVal">—</div>
+        <div class="dial-unit">rounds</div>
+      </div>
+      <div class="dial max">
+        <div class="dial-label">Maximum</div>
+        <div class="dial-value" id="maxVal">—</div>
+        <div class="dial-unit">rounds</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pair-downs for the minimum</h2>
+      <p id="pdSummary"></p>
+      <div class="trace-title">Minimum path · undefeated players entering each round</div>
+      <div class="trace" id="minTrace"></div>
+      <div class="trace-title">Maximum path · undefeated players entering each round</div>
+      <div class="trace" id="maxTrace"></div>
+      <div class="legend"><span class="tag">PD</span> = an undefeated player pairs down that round. On the minimum path every pair-down loses; on the maximum path every pair-down wins. Round&nbsp;1 byes (odd fields) auto-win and can't shorten the event.</div>
+    </div>
+  </div>
+
+  <footer>
+    Assumes standard Swiss: undefeateds pair within their score group, the odd one out pairs down,<br>
+    and the event stops the round exactly one undefeated player remains.
+  </footer>
+</div>
+
+<script>
+function simulate(n, pairdownsLose) {
+  // Returns { rounds, trace: [{round, uIn, pairdown, bye}], pdRounds: [] }
+  let u = n;
+  let round = 0;
+  const trace = [];
+  const pdRounds = [];
+  while (u > 1) {
+    round++;
+    const odd = (u % 2 === 1);
+    const entry = { round, uIn: u, pairdown: false, bye: false };
+    if (round === 1) {
+      // Everyone is 0-0: no pair-down exists. Odd field -> one bye, which auto-wins.
+      if (odd) { entry.bye = true; u = Math.ceil(u / 2); }
+      else { u = u / 2; }
+    } else {
+      if (odd) {
+        entry.pairdown = true;
+        pdRounds.push(round);
+        u = pairdownsLose ? Math.floor(u / 2) : Math.ceil(u / 2);
+      } else {
+        u = u / 2;
+      }
+    }
+    trace.push(entry);
+  }
+  return { rounds: round, trace, pdRounds };
+}
+
+function renderTrace(el, sim) {
+  el.innerHTML = '';
+  sim.trace.forEach((t) => {
+    const node = document.createElement('span');
+    node.className = 'node' + (t.pairdown ? ' pd' : '');
+    node.textContent = 'R' + t.round + ': ' + t.uIn + (t.bye ? ' (bye)' : '');
+    el.appendChild(node);
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.textContent = '→';
+    el.appendChild(arrow);
+  });
+  const done = document.createElement('span');
+  done.className = 'node done';
+  done.textContent = '1 ✓';
+  el.appendChild(done);
+}
+
+function calc() {
+  const input = document.getElementById('players');
+  const err = document.getElementById('error');
+  const results = document.getElementById('results');
+  const n = parseInt(input.value, 10);
+  if (!Number.isInteger(n) || n < 2 || String(input.value).trim() === '') {
+    err.style.display = 'block';
+    results.style.display = 'none';
+    return;
+  }
+  err.style.display = 'none';
+
+  const minSim = simulate(n, true);
+  const maxSim = simulate(n, false);
+
+  document.getElementById('minVal').textContent = minSim.rounds;
+  document.getElementById('maxVal').textContent = maxSim.rounds;
+
+  const pdEl = document.getElementById('pdSummary');
+  const count = minSim.pdRounds.length;
+  if (count === 0) {
+    if (minSim.rounds === maxSim.rounds) {
+      pdEl.innerHTML = 'No pair-down losses needed — with <span class="em">' + n +
+        '</span> players the undefeated group ' + ((n & (n - 1)) === 0 ? 'halves cleanly every round (power of two)' : 'never lands on an odd number after round 1') +
+        ', so the event always takes exactly <span class="em">' + minSim.rounds + ' rounds</span>.';
+    } else {
+      pdEl.innerHTML = 'No pair-down losses are needed on the shortest path with <span class="em">' + n + '</span> players.';
+    }
+  } else {
+    const list = minSim.pdRounds.map(r => 'round ' + r).join(count === 2 ? ' and ' : ', ').replace(/, (round \d+)$/, ', and $1');
+    pdEl.innerHTML = 'To finish in <span class="em">' + minSim.rounds + ' rounds</span>, ' +
+      '<span class="em">' + count + '</span> pair-down' + (count === 1 ? '' : 's') + ' must lose — in <span class="em">' + list + '</span>. ' +
+      '<span class="muted">Each time an odd undefeated group sends a player down and that player loses, the group shrinks by one extra; if any of them wins instead, the event stretches toward the maximum.</span>';
+  }
+
+  renderTrace(document.getElementById('minTrace'), minSim);
+  renderTrace(document.getElementById('maxTrace'), maxSim);
+
+  results.style.display = 'block';
+  results.classList.remove('show');
+  void results.offsetWidth;
+  results.classList.add('show');
+}
+
+function bump(d) {
+  const input = document.getElementById('players');
+  const n = parseInt(input.value, 10) || 2;
+  input.value = Math.max(2, n + d);
+  calc();
+}
+
+document.getElementById('players').addEventListener('input', calc);
+calc();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
